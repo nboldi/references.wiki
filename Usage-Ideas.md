@@ -1,0 +1,5 @@
+ - Client server communication using references. The client can access different properties of the server through references.
+ - Monadic GUI control using references.
+ - Interprocess communication.
+ - Remote data access.
+ - Database access. References can be created for tables, and can be transformed, for example, to select a set of rows, a set of coloumns.
