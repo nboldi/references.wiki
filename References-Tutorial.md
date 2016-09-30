@@ -34,7 +34,7 @@ Then `shiftArrowX` can be defined using references:
 
 ```
 shiftArrowX :: Double -> Arrow -> Arrow
-shiftArrowX d = (from &+& to) & y .- (+d)
+shiftArrowX d = (from &+& to) & x .- (+d)
 ```
 
 What is the type of a reference?
@@ -45,6 +45,16 @@ The type of `:t from` is `(Monad w, Monad r) => Reference w r MU MU Arrow Arrow 
 The first 4 type variables are the write-read semantic monads of the reference. The last 4 are the type of the context type, and the accessed element.
 
 We don't have any constraints (aside from `Monad`) for `w` and `r`, and that shows that the `from` element is always present in an arrow. The two occurrence of `MU` shows that this reference cannot be inverted.
+
+Semantic monads can express the multiplicity of the accessed element in the context.
+
+```
+data Polygon = Polygon { _points :: [Point] }
+data Shape = ArrowShape { _arrow :: Arrow }
+           | PolygonShape { _polygon :: Polygon }
+```
+
+The semantic monads of the reference `arrow` (that accesses the arrow in a shape if it is an arrow) will be `w` and `r` where `w` must be a monad and `r` must also be able to represent a `Maybe`. That guarantees that we can represent the missing element with `Nothing`. The semantic monads of `points&traversal` (it accesses each point of a polygon) will be similar, but here `r` must be able to represent `[]`, so multiple elements can be represented in the return of a get. This representation of types is defined in the [instance-control package](http://hackage.haskell.org/package/instance-control).
 
 Here the context type and the accessed element is present twice in the type. This shows that it is a simple reference that won't change the type of the context. In other cases when the data type is polymorphic, using a reference may actually change the type of the context. For example, the type of the context and elements types for the reference `just` (that accesses the possible existing element inside a `Maybe` value) will be: `(Maybe a) (Maybe b) a b`. That shows that by replacing the element inside a just with something of type `b`, you will get a `(Maybe b)` as a result
 
@@ -74,6 +84,14 @@ We have a set of pure operators and a set of monadic operators for working with 
 
 The first gets the value of the accessed element, the second modifies it, the third applies a given pure function to it. Getter and Setter are just type synonyms for references with unnecessary type arguments fixed.
 
+```
+getX :: Point -> Double
+getX p = p ^. x
+
+projectToX :: Point -> Point
+projectToX = y .= 0
+```
+
 Monadic operations on references are flexible, they can work in any suitable monadic context:
 
 ```
@@ -84,6 +102,11 @@ Monadic operations on references are flexible, they can work in any suitable mon
 
 Using monadic operators enables us to use references thats value may not be present (like `just`), or that may have multiple values.
 
+```
+getAllPoints :: Shape -> [Point]
+getAllPoints sh = sh ^? arrow&(from&+&to) &+& polygon&points&traversal
+```
+
 How to define references?
 --------------------------
 
@@ -93,7 +116,7 @@ References can be defined using different methods:
   - Make them from getter, setter functions with [our generators](http://hackage.haskell.org/package/references-0.3.2.0/docs/Control-Reference-Generators.html).
   - Using lenses from the [lens package](http://hackage.haskell.org/package/lens), an alternative library to references.
 
-How to start?
+What to do next?
 ---------------
 
  - `cabal install references`
